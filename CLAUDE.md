@@ -138,13 +138,13 @@ Coquille Capacitor 8 (procédé de la skill globale `webapp-to-apk`, modèle Con
 
 - essaie `http://192.168.1.200:3001` (Wi-Fi maison) et `http://192.168.27.65:3001` (WireGuard), vérifie via `/health` (`ok` + `githubRepo`) que c'est bien StoreFlow, puis ouvre l'appli depuis le N150 ;
 - si le N150 ne répond pas : bascule sur la version de secours GitHub Pages (si internet répond) ;
-- propose les mises à jour au lancement : `www/app-version.json` (version installée) comparé à `/apk-version.json` du serveur, téléchargement de `StoreFlow-x.y.apk` confié à Chrome (`MainActivity.java`).
+- propose les mises à jour au lancement : `www/app-version.json` (version installée) comparé à `/apk-version.json` du serveur, `StoreFlow-x.y.apk` téléchargé et installé par l'appli elle-même (`MiseAJour.java`), sans Chrome.
 
 Chaque adresse (maison, WireGuard, GitHub Pages) a son propre `localStorage` : une connexion GitHub par adresse dans l'appli. Après un changement de réseau (maison ↔ extérieur), fermer complètement l'appli et la rouvrir.
 
-**Installer** : Chrome sur le téléphone → `http://192.168.1.200:3001/StoreFlow.apk` (ou `http://192.168.27.65:3001/StoreFlow.apk` en WireGuard).
+**Installer** : depuis App Launch.
 
-**Publier une nouvelle version de l'APK** (seulement si `apk/` change ; les évolutions de la web app arrivent sans réinstaller) :
+**Publier une nouvelle version de l'APK** (après chaque modification livrée, voir « APK et App Launch ») :
 
 ```bash
 # 1. augmenter versionCode (+ versionName) dans apk/www/app-version.json
@@ -153,6 +153,14 @@ cd .. && pnpm build      # met StoreFlow-x.y.apk, StoreFlow.apk et apk-version.j
 ```
 
 Tests de la page de démarrage : `cd apk && node --test`. Prérequis N150 : Java 21, SDK Android dans `~/Android/sdk` (chemin dans `apk/android/local.properties`, non versionné). Signature : clé debug `~/.android/debug.keystore` du N150, à conserver (sinon désinstallation nécessaire sur les téléphones). Les `*.apk` sont ignorés par Git ; anciens APK rangés dans `apk/anciennes-versions/`. Icône : `apk/icon.svg` → `make_icons.py` de la skill.
+
+### APK et App Launch
+
+- **Après chaque modification livrée, republier l'APK**, même si `apk/` n'a pas changé : `versionCode` +1 et `versionName` suivant dans `apk/www/app-version.json`, `bash apk/publish.sh`, puis `pnpm build` (PC N150). Cela fait partie du déploiement : une livraison sans APK republié n'est pas terminée.
+- Vérifier : `curl -s http://localhost:5200/api/appli/fr.renaud.storeflow` donne la nouvelle `version`. App Launch (http://192.168.1.200:5200) la propose dans la minute, et l'appli se met à jour elle-même à son ouverture. Ne jamais demander de télécharger un APK à la main.
+- `applaunch.json` décrit l'appli dans App Launch (nom, description, couleur, icône, adresse).
+- `Installeur.java` et `MiseAJour.java` sont les mêmes que dans `AppLaunch/coquille/java` (seul le `package` change) : corriger là-bas, puis recopier. `launchMode` reste `singleTop`, sinon une installation peut rester en suspens.
+- Ne jamais changer `id` ni la clé de signature (`~/.android/debug.keystore`) : les téléphones refuseraient la mise à jour.
 
 ### Version de secours (GitHub Pages)
 

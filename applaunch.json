@@ -1,0 +1,7 @@
+{
+  "id": "fr.renaud.storeflow",
+  "nom": "StoreFlow",
+  "description": "La liste de courses",
+  "couleur": "#2B7A57",
+  "web": ":3001/"
+}

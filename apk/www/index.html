@@ -73,14 +73,34 @@
       window.location.replace(url);
     }
 
+    // L'appli télécharge et installe elle-même sa mise à jour (MiseAJour.java, le même que dans App Launch)
+    async function install(server, available) {
+      const { MiseAJour } = window.Capacitor.Plugins;
+      showScreen('Téléchargement de la mise à jour…', []);
+      const progress = await MiseAJour.addListener('progres', ({ etape, pct }) => {
+        $('message').textContent = etape === 'installation'
+          ? 'StoreFlow va se fermer pour s\'installer : rouvrez-la ensuite.'
+          : `Téléchargement de la mise à jour : ${pct} %`;
+      });
+      try {
+        await MiseAJour.installer({ url: server + '/' + StoreLogic.apkFileName(available) });
+      } catch (error) {
+        const messages = {
+          AUTORISATION: 'Activez « Autoriser depuis cette source » sur l\'écran qui s\'ouvre (une seule fois), puis revenez ici.',
+          ANNULE: 'Vous avez annulé l\'installation.',
+        };
+        showScreen(messages[error.code] || 'La mise à jour n\'a pas pu être installée.', [
+          ['Réessayer', () => install(server, available)],
+          ['Plus tard', () => openApp(server + '/'), true],
+        ]);
+      } finally {
+        progress.remove();
+      }
+    }
+
     function showUpdate(server, { installed, available }) {
       showScreen(`Nouvelle version ${available.versionName} disponible (installée : ${installed.versionName}).`, [
-        ['Installer', () => {
-          // Le téléchargement est confié à Chrome (voir MainActivity.java)
-          window.location.href = server + '/' + StoreLogic.apkFileName(available);
-          showScreen('Le téléchargement s\'ouvre dans Chrome. Une fois terminé, touchez le fichier pour installer la mise à jour.',
-            [['Continuer vers StoreFlow', () => openApp(server + '/')]]);
-        }],
+        ['Installer', () => install(server, available)],
         ['Plus tard', () => openApp(server + '/'), true],
       ]);
     }

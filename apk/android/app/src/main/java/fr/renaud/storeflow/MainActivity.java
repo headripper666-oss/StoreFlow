@@ -11,8 +11,9 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(MiseAJour.class);
         super.onCreate(savedInstanceState);
-        // La WebView ne sait pas télécharger : on confie les fichiers (mise à jour de l'APK) au navigateur
+        // La WebView ne sait pas télécharger : on confie les autres fichiers au navigateur (la mise à jour, elle, passe par MiseAJour.java)
         bridge.getWebView().setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) ->
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))));
     }
